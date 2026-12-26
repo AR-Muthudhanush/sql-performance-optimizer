@@ -24,6 +24,7 @@ SQL performance depends on predicates, joins, aggregations, data volume, indexes
 6. Generate non-destructive index and SQL review recommendations.
 7. Collect reproducible benchmark results.
 8. Present results in a Streamlit dashboard.
+9. Generate, rank, and validate candidate query improvements.
 
 ### Target users and applications
 
@@ -96,9 +97,19 @@ The primary user is an M.Tech student or database engineer studying query perfor
 
 **Files:** `optimizer/index_recommender.py`, `optimizer/query_rewriter.py`, `optimizer/recommendation_engine.py`, `database/metadata.py`.
 
-**Implementation:** The engine identifies unindexed filter/join columns, sequential scans on relations above a configurable row threshold, sort operations, aggregation operations, `SELECT *`, and nested subqueries. It returns structured issues, explanations, example SQL, expected benefits, and trade-offs. It reads existing index metadata and planner row estimates but never creates indexes or rewrites queries automatically.
+**Implementation:** The engine identifies unindexed filter/join columns, sequential scans on relations above a configurable row threshold, sort operations, aggregation operations, `SELECT *`, and nested subqueries. It returns structured issues, explanations, example SQL, expected benefits, and trade-offs. `optimizer/query_rewriter.py` now generates explicit-projection and same-column OR-to-IN alternatives where the transformation is locally safe. Candidates include a reason and risk note and are never applied automatically.
 
-**Status:** Implemented. Equivalence validation for rewrites and measured before/after index experiments remain future work.
+**Status:** Implemented for conservative query rewrites. Result equivalence is checked when a user runs a candidate benchmark.
+
+### Candidate ranking and performance validation
+
+**Objective:** Select promising alternatives with ML and demonstrate measured performance changes.
+
+**Files:** `optimizer/candidate_ranker.py`, `experiments/benchmark.py`, and `dashboard/app.py`.
+
+**Implementation:** Each generated candidate receives a new `EXPLAIN (FORMAT JSON)` plan and the persisted execution-time model predicts its latency. Candidates are ranked from lowest predicted time to highest. The explicit benchmark path fetches both result sets for an equivalence check, then measures each query repeatedly with `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` in a read-only transaction. It reports median times and percentage improvement.
+
+**Safety:** Only one `SELECT` statement is accepted; a statement timeout is applied; no index or schema mutation is performed. A faster candidate with different results is marked invalid for replacement.
 
 ### Phase 6 — Controlled benchmarking
 
@@ -131,7 +142,10 @@ The primary user is an M.Tech student or database engineer studying query perfor
 5. The plan is recursively converted to scalar features.
 6. The persisted model predicts milliseconds if available.
 7. Rule-based logic reads plan and metadata information to generate recommendations.
-8. The dashboard displays results and caveats.
+8. The rewrite engine creates conservative alternatives.
+9. The candidate ranker predicts each alternative from its estimated plan.
+10. An explicit benchmark measures the original and selected alternative and checks result equivalence.
+11. The dashboard displays results and caveats.
 
 ## 5. Outputs and artifacts
 
@@ -149,12 +163,12 @@ The primary user is an M.Tech student or database engineer studying query perfor
 - SQL parsing uses SQLGlot rather than regular expressions alone.
 - Dashboard input is restricted to one `SELECT`.
 - Estimated plans use a statement timeout.
-- Arbitrary user queries are never sent to `EXPLAIN ANALYZE`.
+- Arbitrary user queries are never sent to `EXPLAIN ANALYZE`; only a user-triggered, validated candidate comparison is measured.
 - Index suggestions are not executed.
 - No component modifies PostgreSQL's native optimizer.
 
 ## 7. Current limitations
 
-The benchmark dataset is still small and represents one local PostgreSQL state. The model's R² remains limited. Query history is session-only. The dashboard does not yet compare user-approved original and optimized queries. There is no persistent benchmark database table, authentication, cold-cache orchestration, or production deployment configuration.
+The benchmark dataset is still small and represents one local PostgreSQL state. The model's R² remains limited. Query history is session-only. There is no persistent benchmark database table, authentication, cold-cache orchestration, or production deployment configuration. Generated rewrites cover conservative patterns rather than general SQL synthesis.
 
 See [FUTURE_SCOPE.md](FUTURE_SCOPE.md) for proposed improvements.

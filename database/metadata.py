@@ -37,3 +37,26 @@ def relation_row_counts() -> dict[str, int]:
             """
         ).fetchall()
     return {str(table): int(count) for table, count in rows}
+
+
+def table_columns() -> dict[str, list[str]]:
+    """Return ordered columns for public tables, for explicit projections."""
+
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT table_class.relname, column_class.attname
+            FROM pg_class AS table_class
+            JOIN pg_namespace AS schema_info ON schema_info.oid = table_class.relnamespace
+            JOIN pg_attribute AS column_class ON column_class.attrelid = table_class.oid
+            WHERE schema_info.nspname = 'public'
+              AND table_class.relkind IN ('r', 'p')
+              AND column_class.attnum > 0
+              AND NOT column_class.attisdropped
+            ORDER BY table_class.relname, column_class.attnum
+            """
+        ).fetchall()
+    result: dict[str, list[str]] = {}
+    for table, column in rows:
+        result.setdefault(str(table), []).append(str(column))
+    return result

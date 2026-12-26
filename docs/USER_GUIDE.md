@@ -79,13 +79,16 @@ Open `http://localhost:8501`. Select a page from the sidebar:
 
 - **Dashboard Overview:** benchmark and model summary.
 - **SQL Query Analyzer:** enter one read-only `SELECT` and inspect structure.
+- **Generated query alternatives:** inspect conservative candidates such as replacing `SELECT *` with an explicit projection or combining same-column equality predicates into `IN`.
 - **Execution Plan Analyzer:** inspect estimated cost, rows, scan counts, and raw JSON.
 - **Optimization Recommendations:** review advisory index and SQL suggestions.
+- **ML candidate ranking:** rank generated alternatives by the persisted model's predicted execution time after each candidate receives a fresh estimated plan.
+- **Before-and-after benchmark:** execute the original and selected candidate in a read-only transaction, collect repeated `EXPLAIN ANALYZE` timings, and check that their returned columns and rows are equivalent.
 - **Benchmark Results:** inspect measured median times and chart.
 - **Model Evaluation:** inspect model metrics and feature importance.
 - **Query History:** inspect analyses from the current dashboard session.
 
-The dashboard does not automatically create indexes, execute arbitrary user SQL, or claim that a recommendation improves performance without measurement.
+The dashboard does not automatically create indexes or apply rewrites. The before-and-after action executes only validated single-statement `SELECT` queries, uses a statement timeout, and must be run explicitly by the user. Predictions are estimates; only the benchmark can demonstrate an observed improvement.
 
 ## Run tests
 
