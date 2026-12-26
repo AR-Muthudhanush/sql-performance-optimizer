@@ -23,6 +23,67 @@ from query_analyzer.query_parser import analyze_sql
 
 
 @dataclass(frozen=True)
+class QueryComparison:
+    """Measured before/after result for two semantically comparable queries."""
+
+    original_median_ms: float
+    optimized_median_ms: float
+    improvement_ms: float
+    improvement_percent: float
+    original_measurements_ms: tuple[float, ...]
+    optimized_measurements_ms: tuple[float, ...]
+    equivalent_results: bool
+
+
+def _validate_select(query: str) -> str:
+    parsed = analyze_sql(query)
+    if parsed.query_type != "SELECT":
+        raise ValueError("Only one SELECT statement can be benchmarked.")
+    return parsed.normalized_sql
+
+
+def compare_queries(
+    original_query: str,
+    optimized_query: str,
+    *,
+    repetitions: int = 5,
+    statement_timeout_ms: int = 30_000,
+) -> QueryComparison:
+    """Execute original and optimized SELECTs read-only and compare medians.
+
+    Results are fetched once for an equivalence check, then each query is
+    measured with ``EXPLAIN ANALYZE``.  No index or database schema is changed.
+    """
+
+    if repetitions < 2:
+        raise ValueError("Use at least two repetitions per query.")
+    original = _validate_select(original_query)
+    optimized = _validate_select(optimized_query)
+    with get_connection() as connection:
+        connection.execute("SET TRANSACTION READ ONLY")
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT set_config('statement_timeout', %s, true)", (str(statement_timeout_ms),))
+            cursor.execute(original)
+            original_rows = (cursor.description, cursor.fetchall())
+            cursor.execute(optimized)
+            optimized_rows = (cursor.description, cursor.fetchall())
+        original_measurements = tuple(_run_measurement(connection, original, statement_timeout_ms)["execution_time_ms"] for _ in range(repetitions))
+        optimized_measurements = tuple(_run_measurement(connection, optimized, statement_timeout_ms)["execution_time_ms"] for _ in range(repetitions))
+    original_median = float(statistics.median(original_measurements))
+    optimized_median = float(statistics.median(optimized_measurements))
+    improvement = original_median - optimized_median
+    return QueryComparison(
+        original_median,
+        optimized_median,
+        improvement,
+        (improvement / original_median * 100.0) if original_median else 0.0,
+        original_measurements,
+        optimized_measurements,
+        original_rows == optimized_rows,
+    )
+
+
+@dataclass(frozen=True)
 class BenchmarkCase:
     name: str
     sql_template: str

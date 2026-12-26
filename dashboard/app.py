@@ -15,8 +15,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from execution_plan.explain_analyzer import PlanAnalysis, explain_query  # noqa: E402
+from experiments.benchmark import QueryComparison, compare_queries  # noqa: E402
+from database.metadata import table_columns  # noqa: E402
 from machine_learning.predict import predict_execution_time  # noqa: E402
+from optimizer.candidate_ranker import RankedCandidate, rank_candidates  # noqa: E402
 from optimizer.recommendation_engine import Recommendation, recommend_for_database  # noqa: E402
+from optimizer.query_rewriter import RewriteCandidate, generate_rewrites  # noqa: E402
 from query_analyzer.query_parser import QueryAnalysis, SQLAnalysisError, analyze_sql  # noqa: E402
 
 
@@ -62,7 +66,12 @@ def _analyze_query(query: str) -> None:
         except Exception as exc:  # database metadata should not break analysis display
             recommendations = []
             st.session_state["recommendation_error"] = str(exc)
-        st.session_state.update(analysis=analysis, plan=plan, prediction=prediction, recommendations=recommendations)
+        try:
+            rewrites = generate_rewrites(query, table_columns())
+        except Exception as exc:
+            rewrites = []
+            st.session_state["rewrite_error"] = str(exc)
+        st.session_state.update(analysis=analysis, plan=plan, prediction=prediction, recommendations=recommendations, rewrites=rewrites)
         _history().insert(0, {
             "query": analysis.normalized_sql,
             "timestamp": pd.Timestamp.now(tz="UTC"),
@@ -150,6 +159,44 @@ def page_analyzer() -> None:
             st.metric("Predicted execution time (ms)", f"{st.session_state['prediction']:.3f}")
         if st.session_state.get("prediction_error"):
             st.warning(f"Prediction unavailable: {st.session_state['prediction_error']}")
+        rewrites: list[RewriteCandidate] = st.session_state.get("rewrites", [])
+        st.subheader("Generated query alternatives")
+        if not rewrites:
+            st.info("No conservative rewrite candidate was generated for this query.")
+        else:
+            labels = [item.name for item in rewrites]
+            selected = st.selectbox("Candidate to inspect or benchmark", labels)
+            candidate = rewrites[labels.index(selected)]
+            st.code(candidate.sql, language="sql")
+            st.caption(f"{candidate.reason} Risk: {candidate.risk}")
+            col_rank, col_compare = st.columns(2)
+            if col_rank.button("Rank candidates with ML"):
+                try:
+                    st.session_state["ranked_candidates"] = rank_candidates(rewrites, model_path=MODEL_PATH)
+                except Exception as exc:
+                    st.error(f"ML ranking unavailable: {exc}")
+            if col_compare.button("Run before-and-after benchmark"):
+                try:
+                    st.session_state["query_comparison"] = compare_queries(analysis.normalized_sql, candidate.sql)
+                except Exception as exc:
+                    st.error(f"Benchmark failed: {exc}")
+            ranked: list[RankedCandidate] = st.session_state.get("ranked_candidates", [])
+            if ranked:
+                st.write("ML ranking (lowest predicted time first)")
+                st.dataframe(pd.DataFrame([
+                    {"candidate": item.candidate.name, "predicted_ms": item.predicted_execution_time_ms, "plan_cost": item.estimated_plan_cost}
+                    for item in ranked
+                ]), use_container_width=True, hide_index=True)
+            comparison: QueryComparison | None = st.session_state.get("query_comparison")
+            if comparison:
+                st.subheader("Measured before-and-after performance")
+                metrics = st.columns(4)
+                metrics[0].metric("Original median (ms)", f"{comparison.original_median_ms:.3f}")
+                metrics[1].metric("Candidate median (ms)", f"{comparison.optimized_median_ms:.3f}")
+                metrics[2].metric("Improvement", f"{comparison.improvement_percent:.2f}%")
+                metrics[3].metric("Equivalent result", "Yes" if comparison.equivalent_results else "No")
+                if not comparison.equivalent_results:
+                    st.error("The candidate returned different columns or rows; do not use it as a replacement.")
 
 
 def page_plan() -> None:
