@@ -1,0 +1,18 @@
+.env
+.env.*.local
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest-tmp/
+pytest-cache-files-*/
+venv/
+.github/modernize/
+.streamlit/secrets.toml
+*.log
+*.tmp
+.idea/
+.vscode/
+
+# Keep the trained model and benchmark CSV artifacts because they are part of
+# the reproducible application state. Ignore only ad-hoc experiment outputs.
+experiments/results/*.tmp

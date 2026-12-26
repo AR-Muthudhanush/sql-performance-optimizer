@@ -1,0 +1,152 @@
+{
+  "metrics": {
+    "DecisionTreeRegressor": {
+      "MAE": 1.7377222222222222,
+      "RMSE": 3.3486960927508695,
+      "R2": 0.35529493001563495
+    },
+    "RandomForestRegressor": {
+      "MAE": 1.702817841931217,
+      "RMSE": 3.3217091479916405,
+      "R2": 0.36564433910017347
+    },
+    "GradientBoostingRegressor": {
+      "MAE": 1.7627273368403709,
+      "RMSE": 3.70048573177522,
+      "R2": 0.21272387220440458
+    }
+  },
+  "selected_model": "RandomForestRegressor",
+  "record_count": 72,
+  "template_group_count": 18,
+  "feature_importance": [
+    {
+      "feature": "numeric__estimated_total_cost",
+      "importance": 0.348514808679535
+    },
+    {
+      "feature": "numeric__bitmap_scan_count",
+      "importance": 0.3342114509857152
+    },
+    {
+      "feature": "numeric__estimated_startup_cost",
+      "importance": 0.28604928560504383
+    },
+    {
+      "feature": "numeric__estimated_rows",
+      "importance": 0.01141618730056484
+    },
+    {
+      "feature": "numeric__plan_tree_depth",
+      "importance": 0.008991776788377502
+    },
+    {
+      "feature": "numeric__aggregate_operation_count",
+      "importance": 0.0032021035216712674
+    },
+    {
+      "feature": "numeric__hash_join_count",
+      "importance": 0.0030771184192926026
+    },
+    {
+      "feature": "numeric__complexity_score",
+      "importance": 0.0018146505958250595
+    },
+    {
+      "feature": "numeric__number_of_selected_columns",
+      "importance": 0.0011741169696202394
+    },
+    {
+      "feature": "numeric__estimated_row_width",
+      "importance": 0.0008190111241296935
+    },
+    {
+      "feature": "numeric__number_of_order_by_expressions",
+      "importance": 0.00023289495447646259
+    },
+    {
+      "feature": "numeric__index_scan_count",
+      "importance": 0.00010097704798984096
+    },
+    {
+      "feature": "numeric__sequential_scan_count",
+      "importance": 9.154375710899618e-05
+    },
+    {
+      "feature": "numeric__nested_loop_count",
+      "importance": 7.860075447632086e-05
+    },
+    {
+      "feature": "numeric__number_of_group_by_expressions",
+      "importance": 4.4555746993008e-05
+    },
+    {
+      "feature": "numeric__number_of_where_conditions",
+      "importance": 3.8657852970710176e-05
+    },
+    {
+      "feature": "numeric__number_of_tables",
+      "importance": 3.735314637689272e-05
+    },
+    {
+      "feature": "numeric__number_of_aggregations",
+      "importance": 3.448844185875189e-05
+    },
+    {
+      "feature": "numeric__indicator_has_sorting",
+      "importance": 1.8209875218251312e-05
+    },
+    {
+      "feature": "numeric__indicator_has_grouping",
+      "importance": 9.829035509024864e-06
+    },
+    {
+      "feature": "numeric__index_only_scan_count",
+      "importance": 9.794192390209393e-06
+    },
+    {
+      "feature": "numeric__sort_operation_count",
+      "importance": 8.415879423556738e-06
+    },
+    {
+      "feature": "numeric__number_of_subqueries",
+      "importance": 7.139136429960321e-06
+    },
+    {
+      "feature": "numeric__number_of_joins",
+      "importance": 5.7887768279955655e-06
+    },
+    {
+      "feature": "numeric__indicator_has_subqueries",
+      "importance": 5.644716283763475e-06
+    },
+    {
+      "feature": "numeric__indicator_has_aggregations",
+      "importance": 3.5114109908767623e-06
+    },
+    {
+      "feature": "numeric__indicator_has_joins",
+      "importance": 2.0852849001575016e-06
+    },
+    {
+      "feature": "numeric__indicator_has_filters",
+      "importance": 0.0
+    },
+    {
+      "feature": "numeric__indicator_selects_all_columns",
+      "importance": 0.0
+    },
+    {
+      "feature": "numeric__indicator_is_write_statement",
+      "importance": 0.0
+    },
+    {
+      "feature": "numeric__merge_join_count",
+      "importance": 0.0
+    },
+    {
+      "feature": "categorical__query_type_SELECT",
+      "importance": 0.0
+    }
+  ]
+}
